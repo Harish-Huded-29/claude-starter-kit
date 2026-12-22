@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "project": {
+    "name": "",
+    "stack": [],
+    "initialized_at": null,
+    "last_updated": null
+  },
+  "preferences": {
+    "read_and_git_effort": "low",
+    "coding_and_thinking_effort": "user-selected",
+    "use_graphify": true,
+    "use_ponytail": true
+  },
+  "entries": []
+}

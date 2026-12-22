@@ -1,0 +1,17 @@
+# Local Claude overrides (personal, never commit)
+CLAUDE.local.md
+.claude/settings.local.json
+
+# Graphify generated cache/output (rebuilt automatically per project)
+graphify-out/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Logs
+*.log
