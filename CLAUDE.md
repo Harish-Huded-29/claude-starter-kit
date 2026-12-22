@@ -47,6 +47,8 @@ In the **first chat** of any new project, before doing broad work:
 
 ## 6. Security & Git Hygiene
 
+- **Secrets strictly via env (on the first go)**: never hardcode API keys/tokens/secrets in code. Always read from `.env` locally (or `.dev.vars` for Cloudflare) and from the hosting provider's environment variables/secrets in production (e.g., Cloudflare `env` bindings, `process.env`). Keep `.env.example` updated with placeholder names only; never expose private keys to client bundles.
+- **Common-sense security on first write**: validate inputs, use parameterized queries, enforce server-side auth/authz, prevent XSS/CSRF/SSRF/path traversal, restrict CORS, use secure cookie/headers, and never leak stack traces or secrets in logs/errors. Full checklist: `.claude/rules/security.md`.
 - Never read, print, commit, or store `.env`, `.env.*`, keys, or credentials (`.claude/settings.json` denies them).
 - Before committing or pushing:
   1. Show the exact files being changed.

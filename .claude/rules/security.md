@@ -1,43 +1,50 @@
 # Security Rules
 
-## Secrets and Credentials
+Apply these **on the very first write** — do not leave security or secret handling as a follow-up refactor.
 
-- NEVER commit secrets, API keys, or credentials
-- NEVER hardcode secrets in source code
-- Use environment variables for all sensitive configuration
-- Use `.env.example` to document required variables (without real values)
+## 1. Environment Variables & Secrets (Strict)
 
-## Input Validation
+- **NEVER hardcode** API keys, tokens, passwords, webhook secrets, DB URLs, or private keys in source code, config files, or tests.
+- **Always read from environment variables** so the exact same code works both locally and in production:
+  - **Local development**: load from `.env` (or `.dev.vars` for Cloudflare Wrangler).
+  - **Production / Deployment**: read from the hosting provider's environment variables / secrets dashboard (e.g., Cloudflare Workers/Pages `env` bindings, Vercel/Netlify/Render env vars, Docker/CI secrets).
+- **Cloudflare / Serverless pattern**: pass the runtime `env` binding explicitly (e.g. `env.API_KEY`), with a clean helper if supporting both Node (`process.env.API_KEY`) and edge runtimes.
+- **Fail loudly if missing**: validate required env vars at startup/entrypoint and throw a clear error naming the missing variable (never print its value and never fall back to a hardcoded secret).
+- **Keep `.env.example` updated**: list every required variable name with placeholder values only (e.g. `API_KEY=your_api_key_here`). Never commit `.env`, `.env.*`, or `.dev.vars`.
+- **Never expose server secrets to the browser**: only explicitly public prefixes (`NEXT_PUBLIC_`, `VITE_`, `PUBLIC_`) may reach client bundles — never put private keys there.
 
-- Validate all external input (user input, API responses, file contents)
-- Use allowlists over denylists when validating
-- Sanitize data before using in SQL, HTML, or shell commands
-- Set reasonable limits on input sizes
+## 2. Authentication & Authorization
 
-## File Operations
+- Enforce authentication and authorization checks **server-side** on every protected route/action (never rely on UI hiding alone).
+- Verify ownership/tenant scope on every read, update, and delete (prevent IDOR).
+- Hash passwords with a modern adaptive algorithm (`bcrypt`, `argon2`, or `scrypt`). Never store plaintext or MD5/SHA-1 hashes.
+- Use secure, HttpOnly, SameSite cookies or short-lived signed tokens; apply rate limiting on login, signup, and password-reset endpoints.
+- Follow **least privilege** for API keys, DB users, IAM roles, and service accounts.
 
-- Never construct file paths from user input without validation
-- Use path joining functions, not string concatenation
-- Validate file types before processing
-- Be careful with symlinks and path traversal (`../`)
+## 3. Input Validation & Injection Protection
 
-## Shell Commands
+- Validate all external input (request bodies, query params, headers, webhooks, file uploads, API responses) using allowlists and strict schemas.
+- **SQL / NoSQL**: always use parameterized queries or ORM bindings — never string concatenation.
+- **XSS**: escape/sanitize untrusted HTML; avoid `dangerouslySetInnerHTML`, `innerHTML`, or raw HTML interpolation.
+- **Command injection**: avoid shell execution when native APIs exist; pass argument arrays instead of interpolated shell strings.
+- **SSRF**: validate/allowlist outbound URLs when fetching user-supplied URLs; block internal/loopback/metadata IPs.
+- **Path traversal**: join paths with standard path helpers and verify the resolved path stays inside the intended base directory.
+- **CSRF**: protect state-changing cookie-based endpoints with CSRF tokens / SameSite cookies.
 
-- Avoid shell commands when language-native solutions exist
-- Never pass unsanitized input to shell commands
-- Use parameterized commands, not string interpolation
-- Prefer specific commands over shell interpreters
+## 4. Transport, Headers & CORS
 
-## Dependencies
+- Enforce HTTPS in production; set `Secure`, `HttpOnly`, and `SameSite` flags on cookies.
+- Configure strict CORS allowlists — never use `*` with credentials.
+- Set sensible security headers (`Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `X-Frame-Options` / `frame-ancestors`, HSTS in production).
 
-- Keep dependencies up to date
-- Review new dependencies before adding
-- Prefer well-maintained packages with security policies
-- Use lockfiles and verify checksums
+## 5. Error Handling & Logging
 
-## Logging
+- **Never log** secrets, API keys, tokens, passwords, or raw payment/PII fields.
+- Return clean, generic error messages to clients — never leak stack traces, SQL errors, file paths, or internal config.
+- Verify webhook signatures using constant-time comparison before processing payloads.
 
-- Never log secrets, tokens, or passwords
-- Be careful logging user data (PII concerns)
-- Include enough context for debugging
-- Use appropriate log levels
+## 6. Dependencies & Files
+
+- Validate uploaded file types, extensions, and max sizes; never execute uploaded files.
+- Keep dependencies minimal and up to date; avoid unmaintained packages and verify before installing.
+- Commit lockfiles; never run remote scripts via `curl | bash` or `wget | sh`.
